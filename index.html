@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luffy vs Kaido Game</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: #aee; 
+            font-family: Arial, sans-serif;
+        }
+        canvas { 
+            display: block; 
+            margin: 20px auto; 
+            background: #cceeff; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        #controls { 
+            position: fixed; 
+            bottom: 20px; 
+            width: 100%; 
+            text-align: center; 
+        }
+        button { 
+            font-size: 24px; 
+            padding: 15px; 
+            margin: 5px; 
+            border: none;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+        button:active {
+            background: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <div id="controls">
+        <button onclick="moveLeft()">⬅️</button>
+        <button onclick="jump()">⬆️</button>
+        <button onclick="moveRight()">➡️</button>
+        <button onclick="attack()">👊</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Images
+        let luffyImg = new Image();
+        luffyImg.src = "https://i.imgur.com/3WbK9Gx.png";
+
+        let kaidoImg = new Image();
+        kaidoImg.src = "https://i.imgur.com/7yUvePI.png";
+
+        // Player (Luffy)
+        let player = {
+            x: 100, y: 300, w: 40, h: 40,
+            dy: 0, gravity: 0.5, jump: -10,
+            grounded: false,
+            health: 100,
+            power: false
+        };
+
+        // Boss (Kaido)
+        let boss = {
+            x: 600, y: 280, w: 80, h: 80,
+            health: 200,
+            dx: -1.5
+        };
+
+        let keys = {};
+        document.addEventListener("keydown", e => keys[e.key] = true);
+        document.addEventListener("keyup", e => keys[e.key] = false);
+
+        // Mobile buttons functions
+        function moveLeft() { player.x -= 25; }
+        function moveRight() { player.x += 25; }
+        function jump() {
+            if (player.grounded) {
+                player.dy = player.jump;
+                player.grounded = false;
+            }
+        }
+        function attack() {
+            if (Math.abs(player.x - boss.x) < 60) {
+                boss.health -= player.power ? 20 : 10;
+            }
+        }
+
+        // Platforms
+        let platforms = [
+            { x: 0, y: 350, w: 800, h: 50 }
+        ];
+
+        function update() {
+            // Keyboard controls
+            if (keys["ArrowRight"]) player.x += 5;
+            if (keys["ArrowLeft"]) player.x -= 5;
+
+            if ((keys[" "] || keys["ArrowUp"]) && player.grounded) {
+                player.dy = player.jump;
+                player.grounded = false;
+            }
+
+            player.dy += player.gravity;
+            player.y += player.dy;
+
+            player.grounded = false;
+
+            platforms.forEach(p => {
+                if (player.x < p.x + p.w && player.x + player.w > p.x &&
+                    player.y < p.y + p.h && player.y + player.h > p.y) {
+                    player.y = p.y - player.h;
+                    player.dy = 0;
+                    player.grounded = true;
+                }
+            });
+
+            // Boss move
+            boss.x += boss.dx;
+            if (boss.x < 400 || boss.x > 750) boss.dx *= -1;
+
+            // Damage player if too close to boss
+            if (Math.abs(player.x - boss.x) < 50) {
+                player.health -= 0.2;
+            }
+
+            // Power mode (Gear 2)
+            if (player.health < 50) {
+                player.power = true;
+            }
+
+            // Game over conditions
+            if (player.health <= 0) {
+                alert("Game Over! লফি হেরে গেল 😢");
+                location.reload();
+            }
+
+            if (boss.health <= 0) {
+                alert("Congratulations! আপনি কাইদোকে হারিয়ে দিয়েছেন! 🎉");
+                location.reload();
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, 800, 400);
+
+            // Player
+            ctx.drawImage(luffyImg, player.x, player.y, player.w, player.h);
+
+            // Boss
+            ctx.drawImage(kaidoImg, boss.x, boss.y, boss.w, boss.h);
+
+            // Ground
+            ctx.fillStyle = "#2ecc71";
+            platforms.forEach(p => ctx.fillRect(p.x, p.y, p.w, p.h));
+
+            // UI Text
+            ctx.font = "bold 18px Arial";
+            ctx.fillStyle = "black";
+            ctx.fillText("Health: " + Math.floor(player.health), 20, 30);
+            ctx.fillText("Boss HP: " + boss.health, 20, 60);
+
+            if (player.power) {
+                ctx.fillStyle = "red";
+                ctx.font = "bold 20px Arial";
+                ctx.fillText("🔥 Gear 2 Activated! (Double Damage)", 250, 40);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
